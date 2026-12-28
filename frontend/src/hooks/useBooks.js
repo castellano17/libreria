@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "./useAuth";
 
 const API_BASE = "/api";
 
@@ -182,6 +183,33 @@ export function useBooks(favorites = []) {
 export function useScanStatus() {
   const [status, setStatus] = useState(null);
   const [scanning, setScanning] = useState(false);
+  const [canScan, setCanScan] = useState(false);
+  const { user, getAccessToken } = useAuth();
+
+  const fetchWithSession = useCallback(async (path, options = {}) => {
+    const accessToken = await getAccessToken();
+    return fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  }, []);
+
+  useEffect(() => {
+    setCanScan(false);
+    if (!user) return undefined;
+
+    let isCurrentUser = true;
+    fetchWithSession("/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((profile) => {
+        if (isCurrentUser) setCanScan(Boolean(profile?.can_scan));
+      })
+      .catch((err) => console.error("Error loading permissions:", err));
+
+    return () => {
+      isCurrentUser = false;
+    };
+  }, [user?.id, fetchWithSession]);
 
   const checkStatus = useCallback(async () => {
     try {
@@ -198,7 +226,7 @@ export function useScanStatus() {
 
   const startScan = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/scan`, { method: "POST" });
+      const response = await fetchWithSession("/scan", { method: "POST" });
       if (response.ok) {
         setScanning(true);
         checkStatus();
@@ -210,7 +238,7 @@ export function useScanStatus() {
 
   const cancelScan = useCallback(async () => {
     try {
-      await fetch(`${API_BASE}/scan/cancel`, { method: "POST" });
+      await fetchWithSession("/scan/cancel", { method: "POST" });
     } catch (err) {
       console.error("Error canceling scan:", err);
     }
@@ -222,5 +250,5 @@ export function useScanStatus() {
     return () => clearInterval(interval);
   }, [checkStatus]);
 
-  return { status, scanning, startScan, cancelScan };
+  return { status, scanning, canScan, startScan, cancelScan };
 }

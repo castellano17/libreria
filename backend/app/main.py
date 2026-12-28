@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 # Cargar variables de entorno desde .env
 load_dotenv()
 
-from .auth_service import require_user
+from .auth_service import is_admin, require_admin, require_user
 from .database import get_db, init_db
 from .models import Book
 from .schemas import BookResponse, PaginatedBooks, ScanStatus
@@ -233,6 +233,11 @@ def send_to_kindle(
         raise HTTPException(status_code=500, detail=result.get("error", "Error al enviar"))
 
 
+@app.get("/api/me")
+def get_current_user(user: dict = Depends(require_user)):
+    return {"email": user.get("email"), "can_scan": is_admin(user)}
+
+
 @app.get("/api/authors")
 def get_authors(
     search: str = Query(None),
@@ -285,7 +290,7 @@ def get_publishers(db: Session = Depends(get_db)):
     return [{"value": row[0], "count": row[1]} for row in query.all()]
 
 
-@app.post("/api/scan")
+@app.post("/api/scan", dependencies=[Depends(require_admin)])
 def start_scan(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     if scanner.status["running"]:
         return {"message": "Escaneo ya en progreso", "status": scanner.status}
@@ -294,7 +299,7 @@ def start_scan(background_tasks: BackgroundTasks, db: Session = Depends(get_db))
     return {"message": "Escaneo iniciado", "status": scanner.status}
 
 
-@app.post("/api/scan/cancel")
+@app.post("/api/scan/cancel", dependencies=[Depends(require_admin)])
 def cancel_scan():
     """Cancela el escaneo en progreso."""
     if not scanner.status["running"]:
@@ -304,7 +309,7 @@ def cancel_scan():
     return {"message": "Cancelación solicitada"}
 
 
-@app.post("/api/scan/covers")
+@app.post("/api/scan/covers", dependencies=[Depends(require_admin)])
 def rescan_covers(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Re-extrae portadas de libros que no tienen."""
     if scanner.status["running"]:
@@ -314,7 +319,7 @@ def rescan_covers(background_tasks: BackgroundTasks, db: Session = Depends(get_d
     return {"message": "Re-escaneo de portadas iniciado"}
 
 
-@app.post("/api/scan/genres")
+@app.post("/api/scan/genres", dependencies=[Depends(require_admin)])
 def rescan_genres(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Actualiza géneros de libros que no tienen."""
     if scanner.status["running"]:

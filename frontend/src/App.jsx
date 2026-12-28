@@ -42,7 +42,12 @@ function AppContent() {
     handleSearch,
     handleFilterChange,
   } = useBooks(favorites);
-  const { status: scanStatus, startScan, cancelScan } = useScanStatus();
+  const {
+    status: scanStatus,
+    canScan,
+    startScan,
+    cancelScan,
+  } = useScanStatus();
   const { settings, saveKindleEmail } = useUserSettings();
   const { progress, updateProgress, getBookProgress } = useReadingProgress();
 
@@ -61,15 +66,9 @@ function AppContent() {
 
   const isGuest = !authLoading && !user;
 
-  const openLogin = () => {
-    setShowSettings(false);
-    setAuthMode(AUTH_MODES.LOGIN);
-  };
+  const openLogin = () => setAuthMode(AUTH_MODES.LOGIN);
 
-  const openRegister = () => {
-    setShowSettings(false);
-    setAuthMode(AUTH_MODES.REGISTER);
-  };
+  const openRegister = () => setAuthMode(AUTH_MODES.REGISTER);
 
   const closeAuth = useCallback(() => {
     setAuthMode(null);
@@ -141,6 +140,7 @@ function AppContent() {
       <Header
         stats={stats}
         scanStatus={scanStatus}
+        canScan={canScan}
         onStartScan={startScan}
         onCancelScan={cancelScan}
         onOpenSettings={() => setShowSettings(true)}
@@ -234,14 +234,14 @@ function AppContent() {
       />
 
       {/* Configuración */}
-      <Settings
-        isOpen={showSettings}
-        onClose={() => setShowSettings(false)}
-        kindleEmail={settings.kindleEmail}
-        onSaveKindleEmail={saveKindleEmail}
-        onOpenLogin={openLogin}
-        onOpenRegister={openRegister}
-      />
+      {user && (
+        <Settings
+          isOpen={showSettings}
+          onClose={() => setShowSettings(false)}
+          kindleEmail={settings.kindleEmail}
+          onSaveKindleEmail={saveKindleEmail}
+        />
+      )}
 
       {/* Lector */}
       {readingBook && (

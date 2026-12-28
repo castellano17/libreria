@@ -3,13 +3,20 @@ import os
 import urllib.error
 import urllib.request
 
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
 
 SUPABASE_URL = os.getenv("VITE_SUPABASE_URL", "").rstrip("/")
 SUPABASE_ANON_KEY = os.getenv("VITE_SUPABASE_ANON_KEY", "")
 SUPABASE_TIMEOUT_SECONDS = float(os.getenv("SUPABASE_TIMEOUT_SECONDS", "10"))
 
-LOGIN_REQUIRED_DETAIL = "Inicia sesión para enviar libros a tu Kindle"
+ADMIN_EMAILS = {
+    email.strip().lower()
+    for email in os.getenv("ADMIN_EMAILS", "").split(",")
+    if email.strip()
+}
+
+LOGIN_REQUIRED_DETAIL = "Inicia sesión para continuar"
+ADMIN_REQUIRED_DETAIL = "No tienes permiso para escanear la biblioteca"
 AUTH_UNAVAILABLE_DETAIL = "No se pudo verificar tu sesión. Inténtalo más tarde"
 
 
@@ -30,3 +37,13 @@ def require_user(authorization: str = Header(None)) -> dict:
         raise HTTPException(status_code=503, detail=AUTH_UNAVAILABLE_DETAIL)
     except (OSError, ValueError):
         raise HTTPException(status_code=503, detail=AUTH_UNAVAILABLE_DETAIL)
+
+
+def is_admin(user: dict) -> bool:
+    return (user.get("email") or "").lower() in ADMIN_EMAILS
+
+
+def require_admin(user: dict = Depends(require_user)) -> dict:
+    if not is_admin(user):
+        raise HTTPException(status_code=403, detail=ADMIN_REQUIRED_DETAIL)
+    return user
