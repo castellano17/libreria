@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 # Cargar variables de entorno desde .env
 load_dotenv()
 
+from .auth_service import require_user
 from .database import get_db, init_db
 from .models import Book
 from .schemas import BookResponse, PaginatedBooks, ScanStatus
@@ -204,7 +205,12 @@ def download_book(book_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/api/books/{book_id}/send-kindle")
-def send_to_kindle(book_id: int, data: dict, db: Session = Depends(get_db)):
+def send_to_kindle(
+    book_id: int,
+    data: dict,
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_user),
+):
     """Envía el libro al email de Kindle."""
     from .email_service import send_to_kindle as send_email
     

@@ -16,13 +16,7 @@ export function useUserSettings() {
       console.log("User exists, loading settings...");
       loadUserSettings();
     } else {
-      console.log("No user, loading from localStorage");
-      // Si no hay usuario, cargar desde localStorage
-      const localKindleEmail = localStorage.getItem("kindleEmail");
-      console.log("Local kindle email:", localKindleEmail);
-      setSettings({
-        kindleEmail: localKindleEmail || "",
-      });
+      setSettings({ kindleEmail: "" });
     }
   }, [user]);
 
@@ -63,11 +57,7 @@ export function useUserSettings() {
 
   const saveKindleEmail = async (email) => {
     if (!user) {
-      console.log("No user logged in, saving to localStorage");
-      // Fallback a localStorage si no hay usuario
-      localStorage.setItem("kindleEmail", email);
-      setSettings((prev) => ({ ...prev, kindleEmail: email }));
-      return;
+      throw new Error("Authentication required to save the Kindle email");
     }
 
     console.log(

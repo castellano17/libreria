@@ -7,7 +7,8 @@ export default function Header({
   onStartScan,
   onCancelScan,
   onOpenSettings,
-  onOpenAuth,
+  onOpenLogin,
+  onOpenRegister,
 }) {
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
@@ -16,7 +17,7 @@ export default function Header({
     return false;
   });
 
-  const { user, signOut } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -107,26 +108,36 @@ export default function Header({
                 </button>
               </div>
             ) : (
-              <button
-                onClick={onOpenAuth}
-                className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors flex items-center gap-1.5"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-                <span className="hidden sm:inline">Iniciar Sesión</span>
-                <span className="sm:hidden">Login</span>
-              </button>
+              !authLoading && (
+                <>
+                  <button
+                    onClick={onOpenLogin}
+                    aria-label="Iniciar Sesión"
+                    className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                      />
+                    </svg>
+                    <span className="hidden sm:inline">Iniciar Sesión</span>
+                  </button>
+                  <button
+                    onClick={onOpenRegister}
+                    className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                  >
+                    Registrarse
+                  </button>
+                </>
+              )
             )}
             {/* Estado del escaneo - compacto en móvil */}
             {isScanning && (
@@ -183,6 +194,7 @@ export default function Header({
             ) : (
               <button
                 onClick={onStartScan}
+                aria-label="Escanear"
                 className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors flex items-center gap-1.5"
               >
                 <span className="hidden sm:inline">Escanear</span>
@@ -199,9 +211,6 @@ export default function Header({
                     d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                   />
                 </svg>
-                <span className="sm:hidden text-[10px] text-gray-500 dark:text-gray-400">
-                  Scan
-                </span>
               </button>
             )}
 

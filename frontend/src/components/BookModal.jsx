@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useAuth } from "../hooks/useAuth";
+import GuestNotice from "./GuestNotice";
 
 const PLACEHOLDER_COVER =
   "data:image/svg+xml," +
@@ -16,7 +18,11 @@ export default function BookModal({
   kindleEmail,
   favorites,
   onToggleFavorite,
+  onOpenLogin,
+  onOpenRegister,
 }) {
+  const { user, getAccessToken } = useAuth();
+  const [showGuestNotice, setShowGuestNotice] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState(null);
@@ -73,6 +79,10 @@ export default function BookModal({
   };
 
   const handleSendToKindle = async () => {
+    if (!user) {
+      setShowGuestNotice(true);
+      return;
+    }
     if (!kindleEmail) {
       setMessage({
         type: "error",
@@ -85,7 +95,10 @@ export default function BookModal({
     try {
       const res = await fetch(`/api/books/${book.id}/send-kindle`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${await getAccessToken()}`,
+        },
         body: JSON.stringify({ email: kindleEmail }),
       });
       const data = await res.json();
@@ -372,6 +385,13 @@ export default function BookModal({
                   />
                 </div>
               </div>
+            )}
+
+            {showGuestNotice && !user && (
+              <GuestNotice
+                onOpenLogin={onOpenLogin}
+                onOpenRegister={onOpenRegister}
+              />
             )}
 
             {/* Mensaje */}
