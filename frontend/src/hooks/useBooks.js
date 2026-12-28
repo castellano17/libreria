@@ -176,7 +176,10 @@ export function useBooks(favorites = []) {
     handleSearch,
     handleFilterChange,
     search,
-    refreshStats: fetchStats,
+    refreshLibrary: () => {
+      fetchBooks(page, search, pageSize, filters);
+      fetchStats();
+    },
   };
 }
 

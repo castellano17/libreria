@@ -11,7 +11,9 @@ import Settings from "./components/Settings";
 import Reader from "./components/Reader";
 import AuthModal, { AUTH_MODES } from "./components/AuthModal";
 import GuestNotice from "./components/GuestNotice";
+import UploadPanel from "./components/UploadPanel";
 import { useBooks, useScanStatus } from "./hooks/useBooks";
+import { useBookUploads } from "./hooks/useBookUploads";
 import { useSupabaseFavorites } from "./hooks/useSupabaseFavorites";
 import { useUserSettings } from "./hooks/useUserSettings";
 import { useReadingProgress } from "./hooks/useReadingProgress";
@@ -41,6 +43,7 @@ function AppContent() {
     handlePageSizeChange,
     handleSearch,
     handleFilterChange,
+    refreshLibrary,
   } = useBooks(favorites);
   const {
     status: scanStatus,
@@ -48,6 +51,7 @@ function AppContent() {
     startScan,
     cancelScan,
   } = useScanStatus();
+  const { uploadBook, replaceCover } = useBookUploads();
   const { settings, saveKindleEmail } = useUserSettings();
   const { progress, updateProgress, getBookProgress } = useReadingProgress();
 
@@ -57,6 +61,7 @@ function AppContent() {
   }, [settings]);
 
   const [selectedBook, setSelectedBook] = useState(null);
+  const [showUploads, setShowUploads] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [authMode, setAuthMode] = useState(
     hasAuthLinkError ? AUTH_MODES.FORGOT_PASSWORD : null,
@@ -130,6 +135,11 @@ function AppContent() {
     navigate("/", { replace: false });
   };
 
+  const handleReplaceCover = async (bookId, cover) => {
+    setSelectedBook(await replaceCover(bookId, cover));
+    refreshLibrary();
+  };
+
   const handleRead = (book) => {
     setSelectedBook(null);
     setReadingBook(book);
@@ -143,6 +153,7 @@ function AppContent() {
         canScan={canScan}
         onStartScan={startScan}
         onCancelScan={cancelScan}
+        onOpenUploads={() => setShowUploads(true)}
         onOpenSettings={() => setShowSettings(true)}
         onOpenLogin={openLogin}
         onOpenRegister={openRegister}
@@ -223,6 +234,16 @@ function AppContent() {
           onToggleFavorite={toggleFavorite}
           onOpenLogin={openLogin}
           onOpenRegister={openRegister}
+          onReplaceCover={canScan ? handleReplaceCover : null}
+        />
+      )}
+
+      {canScan && (
+        <UploadPanel
+          isOpen={showUploads}
+          onClose={() => setShowUploads(false)}
+          onUpload={uploadBook}
+          onUploaded={refreshLibrary}
         />
       )}
 

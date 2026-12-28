@@ -7,6 +7,7 @@ export default function Header({
   canScan,
   onStartScan,
   onCancelScan,
+  onOpenUploads,
   onOpenSettings,
   onOpenLogin,
   onOpenRegister,
@@ -215,6 +216,15 @@ export default function Header({
                   </svg>
                 </button>
               ))}
+
+            {canScan && (
+              <button
+                onClick={onOpenUploads}
+                className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors"
+              >
+                Subir
+              </button>
+            )}
 
             {/* Configuración */}
             {user && (

@@ -4,7 +4,8 @@ FastAPI Backend para la Biblioteca EPUB.
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, Depends, Query, BackgroundTasks, HTTPException
+from typing import Optional
+from fastapi import FastAPI, Depends, Query, BackgroundTasks, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -20,12 +21,15 @@ from .database import get_db, init_db
 from .models import Book
 from .schemas import BookResponse, PaginatedBooks, ScanStatus
 from .scanner import EPUBScanner
+from .uploads import BookUploader
 
 # Rutas dinámicas desde variables de entorno
 LIBRARY_PATH = os.getenv("LIBRARY_PATH", "/Volumes/EsmirSD/biblioteca_libros")
 COVERS_DIR = os.getenv("COVERS_PATH", "./covers")
+UPLOADS_DIR = os.getenv("UPLOADS_DIR", "./uploads")
 
 scanner = EPUBScanner(LIBRARY_PATH, COVERS_DIR)
+uploader = BookUploader(scanner, UPLOADS_DIR)
 
 
 @asynccontextmanager
@@ -116,7 +120,7 @@ def get_books(
     if not corrupted:
         not_corrupted_filter = ~or_(
             Book.title.ilike("[CORRUPTO]%"),
-            Book.genre == "Archivo Corrupto"
+            Book.genre.is_not_distinct_from("Archivo Corrupto")
         )
         query = query.filter(not_corrupted_filter)
         count_query = count_query.filter(not_corrupted_filter)
@@ -238,6 +242,37 @@ def get_current_user(user: dict = Depends(require_user)):
     return {"email": user.get("email"), "can_scan": is_admin(user)}
 
 
+@app.post(
+    "/api/admin/books",
+    response_model=BookResponse,
+    status_code=201,
+    dependencies=[Depends(require_admin)],
+)
+def upload_book(
+    file: UploadFile = File(...),
+    cover: Optional[UploadFile] = File(None),
+    fallback_author: Optional[str] = Form(None, max_length=300),
+    db: Session = Depends(get_db),
+):
+    return uploader.add_book(db, file, cover, fallback_author)
+
+
+@app.put(
+    "/api/admin/books/{book_id}/cover",
+    response_model=BookResponse,
+    dependencies=[Depends(require_admin)],
+)
+def replace_book_cover(
+    book_id: int,
+    cover: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    book = db.query(Book).filter(Book.id == book_id).first()
+    if not book:
+        raise HTTPException(status_code=404, detail="Libro no encontrado")
+    return uploader.replace_cover(db, book, cover)
+
+
 @app.get("/api/authors")
 def get_authors(
     search: str = Query(None),
@@ -344,7 +379,7 @@ def get_stats(db: Session = Depends(get_db)):
     # Filtro para excluir libros corruptos (igual que en /api/books)
     not_corrupted_filter = ~or_(
         Book.title.ilike("[CORRUPTO]%"),
-        Book.genre == "Archivo Corrupto"
+        Book.genre.is_not_distinct_from("Archivo Corrupto")
     )
     
     total_books = db.query(func.count(Book.id)).filter(not_corrupted_filter).scalar() or 0

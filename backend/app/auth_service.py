@@ -16,7 +16,7 @@ ADMIN_EMAILS = {
 }
 
 LOGIN_REQUIRED_DETAIL = "Inicia sesión para continuar"
-ADMIN_REQUIRED_DETAIL = "No tienes permiso para escanear la biblioteca"
+ADMIN_REQUIRED_DETAIL = "No tienes permiso de administrador"
 AUTH_UNAVAILABLE_DETAIL = "No se pudo verificar tu sesión. Inténtalo más tarde"
 
 

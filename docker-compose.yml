@@ -9,6 +9,7 @@ services:
       - DB_PATH=/app/data/library.db
       - COVERS_PATH=/app/data/covers
       - LIBRARY_PATH=/library
+      - UPLOADS_DIR=/app/data/uploads
     volumes:
       - ${DATA_PATH:-./data}:/app/data
       - ${LIBRARY_PATH:-./biblioteca_libros}:/library:ro

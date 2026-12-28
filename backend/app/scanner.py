@@ -46,31 +46,32 @@ class EPUBScanner:
             self._cancel_requested = True
             logger.info("Cancelación solicitada...")
 
+    def read_metadata(
+        self, epub_path: Path, default_title: str, default_author: str
+    ) -> BookMetadata:
+        book = epub.read_epub(str(epub_path), options={"ignore_ncx": True})
+        return BookMetadata(
+            title=self._get_metadata(book, "title") or default_title,
+            author=self._get_metadata(book, "creator") or default_author,
+            file_path=str(epub_path),
+            cover_path=self._extract_cover(book, epub_path),
+            description=self._get_metadata(book, "description"),
+            language=self._get_metadata(book, "language"),
+            publisher=self._get_metadata(book, "publisher"),
+            genre=self._get_metadata(book, "subject"),
+            file_size=epub_path.stat().st_size,
+        )
+
+    def save_cover(self, image_content: bytes, cover_filename: str) -> str:
+        img = Image.open(io.BytesIO(image_content))
+        img = img.convert("RGB")
+        img.thumbnail((300, 450), Image.Resampling.LANCZOS)
+        img.save(self.covers_dir / cover_filename, "JPEG", quality=85, optimize=True)
+        return cover_filename
+
     def _extract_metadata_sync(self, epub_path: Path) -> Optional[BookMetadata]:
         try:
-            book = epub.read_epub(str(epub_path), options={"ignore_ncx": True})
-            
-            title = self._get_metadata(book, "title") or epub_path.stem
-            author = self._get_metadata(book, "creator") or epub_path.parent.name
-            description = self._get_metadata(book, "description")
-            language = self._get_metadata(book, "language")
-            publisher = self._get_metadata(book, "publisher")
-            genre = self._get_metadata(book, "subject")
-            file_size = epub_path.stat().st_size
-
-            cover_path = self._extract_cover(book, epub_path)
-
-            return BookMetadata(
-                title=title,
-                author=author,
-                file_path=str(epub_path),
-                cover_path=cover_path,
-                description=description,
-                language=language,
-                publisher=publisher,
-                genre=genre,
-                file_size=file_size,
-            )
+            return self.read_metadata(epub_path, epub_path.stem, epub_path.parent.name)
         except Exception as e:
             logger.error(f"Error procesando {epub_path}: {e}")
             # Crear metadata básica para archivos corruptos
@@ -168,14 +169,7 @@ class EPUBScanner:
             try:
                 file_hash = hashlib.md5(str(epub_path).encode()).hexdigest()[:12]
                 cover_filename = f"{file_hash}.jpg"
-                cover_path = self.covers_dir / cover_filename
-
-                img = Image.open(io.BytesIO(cover_item.get_content()))
-                img = img.convert("RGB")
-                img.thumbnail((300, 450), Image.Resampling.LANCZOS)
-                img.save(cover_path, "JPEG", quality=85, optimize=True)
-
-                return cover_filename
+                return self.save_cover(cover_item.get_content(), cover_filename)
             except Exception as e:
                 logger.debug(f"Error procesando imagen de portada de {epub_path}: {e}")
                 return None

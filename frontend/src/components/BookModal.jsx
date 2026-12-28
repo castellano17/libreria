@@ -20,6 +20,7 @@ export default function BookModal({
   onToggleFavorite,
   onOpenLogin,
   onOpenRegister,
+  onReplaceCover,
 }) {
   const { user, getAccessToken } = useAuth();
   const [showGuestNotice, setShowGuestNotice] = useState(false);
@@ -111,6 +112,20 @@ export default function BookModal({
       setMessage({ type: "error", text: "Error de conexión" });
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleCoverSelected = async (event) => {
+    const cover = event.target.files[0];
+    event.target.value = "";
+    if (!cover) return;
+    setMessage(null);
+    try {
+      await onReplaceCover(book.id, cover);
+      setImgError(false);
+      setMessage({ type: "success", text: "Carátula actualizada" });
+    } catch (coverError) {
+      setMessage({ type: "error", text: coverError.message });
     }
   };
 
@@ -209,13 +224,24 @@ export default function BookModal({
 
         <div className="flex flex-col sm:flex-row max-h-[95vh] sm:max-h-[90vh]">
           {/* Portada */}
-          <div className="sm:w-1/3 bg-gray-100 dark:bg-gray-800 p-4 sm:p-6 flex items-center justify-center flex-shrink-0">
+          <div className="sm:w-1/3 bg-gray-100 dark:bg-gray-800 p-4 sm:p-6 flex flex-col items-center justify-center gap-3 flex-shrink-0">
             <img
               src={coverUrl}
               alt={cleanTitle}
               className="max-h-48 sm:max-h-64 md:max-h-80 rounded-lg shadow-lg object-contain"
               onError={() => setImgError(true)}
             />
+            {onReplaceCover && (
+              <label className="text-xs text-blue-600 dark:text-blue-400 cursor-pointer focus-within:underline">
+                Cambiar carátula
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCoverSelected}
+                  className="sr-only"
+                />
+              </label>
+            )}
           </div>
 
           {/* Detalles */}
