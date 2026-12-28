@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
+import { getAuthErrorMessage } from "../lib/authErrorMessages";
 import PasswordInput from "./PasswordInput";
 
 export const AUTH_MODES = {
@@ -26,7 +27,7 @@ const MODE_TEXTS = {
     submit: "Enviar enlace",
     loading: "Enviando enlace...",
     success:
-      "Si el email está registrado, recibirás un enlace para crear una nueva contraseña.",
+      "Si el email está registrado, recibirás un enlace para crear una nueva contraseña. Revisa también la carpeta de spam.",
   },
   [AUTH_MODES.NEW_PASSWORD]: {
     title: "Nueva Contraseña",
@@ -94,7 +95,8 @@ export default function AuthModal({ mode, onModeChange, onClose }) {
       const isSignedIn = Boolean(data?.session);
 
       if (error) {
-        setMessage({ type: "error", text: error.message });
+        console.error("Auth request failed:", error);
+        setMessage({ type: "error", text: getAuthErrorMessage(error) });
       } else if (MODE_TEXTS[mode].success && !isSignedIn) {
         setMessage({ type: "success", text: MODE_TEXTS[mode].success });
       }
