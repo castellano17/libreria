@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import GuestNotice from "./GuestNotice";
+import { toPlainText } from "../lib/toPlainText";
 
 const PLACEHOLDER_COVER =
   "data:image/svg+xml," +
@@ -400,15 +401,9 @@ export default function BookModal({
                   </h3>
                 </div>
                 <div className="max-h-20 sm:max-h-32 overflow-y-auto pl-6 sm:pl-7">
-                  <div
-                    className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 prose prose-sm dark:prose-invert max-w-none"
-                    dangerouslySetInnerHTML={{
-                      __html: book.description
-                        .replace(/<p>/g, "")
-                        .replace(/<\/p>/g, "<br><br>")
-                        .replace(/<br><br>$/, ""),
-                    }}
-                  />
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line">
+                    {toPlainText(book.description)}
+                  </p>
                 </div>
               </div>
             )}

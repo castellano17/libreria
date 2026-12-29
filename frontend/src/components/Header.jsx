@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
 export default function Header({
@@ -224,6 +225,14 @@ export default function Header({
               >
                 Subir
               </button>
+            )}
+            {canScan && (
+              <Link
+                to="/admin"
+                className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              >
+                Admin
+              </Link>
             )}
 
             {/* Configuración */}

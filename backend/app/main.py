@@ -16,12 +16,13 @@ from dotenv import load_dotenv
 # Cargar variables de entorno desde .env
 load_dotenv()
 
-from .auth_service import is_admin, require_admin, require_user
+from .auth_service import is_admin, is_owner, require_admin, require_user
 from .database import get_db, init_db
 from .models import Book
-from .schemas import BookResponse, PaginatedBooks, ScanStatus
+from .schemas import BookResponse, BookUpdate, PaginatedBooks, ScanStatus
 from .scanner import EPUBScanner
 from .uploads import BookUploader
+from .user_routes import router as user_router
 
 # Rutas dinámicas desde variables de entorno
 LIBRARY_PATH = os.getenv("LIBRARY_PATH", "/Volumes/EsmirSD/biblioteca_libros")
@@ -53,6 +54,7 @@ app.add_middleware(
 )
 
 os.makedirs(COVERS_DIR, exist_ok=True)
+app.include_router(user_router)
 app.mount("/covers", StaticFiles(directory=COVERS_DIR), name="covers")
 
 
@@ -239,7 +241,11 @@ def send_to_kindle(
 
 @app.get("/api/me")
 def get_current_user(user: dict = Depends(require_user)):
-    return {"email": user.get("email"), "can_scan": is_admin(user)}
+    return {
+        "email": user.get("email"),
+        "can_scan": is_admin(user),
+        "can_manage_users": is_owner(user),
+    }
 
 
 @app.post(
@@ -255,6 +261,21 @@ def upload_book(
     db: Session = Depends(get_db),
 ):
     return uploader.add_book(db, file, cover, fallback_author)
+
+
+@app.patch(
+    "/api/admin/books/{book_id}",
+    response_model=BookResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_book(book_id: int, data: BookUpdate, db: Session = Depends(get_db)):
+    book = db.query(Book).filter(Book.id == book_id).first()
+    if not book:
+        raise HTTPException(status_code=404, detail="Libro no encontrado")
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(book, field, value)
+    db.commit()
+    return book
 
 
 @app.put(
