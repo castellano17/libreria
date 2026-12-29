@@ -18,6 +18,28 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+class LenientEpubReader(epub.EpubReader):
+    def read_file(self, name):
+        try:
+            return super().read_file(name)
+        except KeyError:
+            logger.warning(f"{self.file_name}: missing internal file {name}")
+            return b""
+
+    def _load_spine(self):
+        pass
+
+    def _load_guide(self):
+        pass
+
+    def _parse_nav(self, *args, **kwargs):
+        pass
+
+
+def read_epub_leniently(epub_path: Path) -> epub.EpubBook:
+    return LenientEpubReader(str(epub_path), {"ignore_ncx": True}).load()
+
+
 @dataclass
 class BookMetadata:
     title: str
@@ -49,7 +71,7 @@ class EPUBScanner:
     def read_metadata(
         self, epub_path: Path, default_title: str, default_author: str
     ) -> BookMetadata:
-        book = epub.read_epub(str(epub_path), options={"ignore_ncx": True})
+        book = read_epub_leniently(epub_path)
         return BookMetadata(
             title=self._get_metadata(book, "title") or default_title,
             author=self._get_metadata(book, "creator") or default_author,
@@ -301,7 +323,7 @@ class EPUBScanner:
                         self.status["errors"] += 1
                         continue
                     
-                    book = epub.read_epub(str(epub_path), options={"ignore_ncx": True})
+                    book = read_epub_leniently(epub_path)
                     cover_path = self._extract_cover(book, epub_path)
                     
                     if cover_path:
@@ -364,7 +386,7 @@ class EPUBScanner:
                         self.status["errors"] += 1
                         continue
                     
-                    book = epub.read_epub(str(epub_path), options={"ignore_ncx": True})
+                    book = read_epub_leniently(epub_path)
                     genre = self._get_metadata(book, "subject")
                     
                     if genre:
